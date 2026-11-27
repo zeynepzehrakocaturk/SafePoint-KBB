@@ -59,3 +59,9 @@ describe('fixCoordinates', () => {
     assert.equal(fixCoordinates(200, 300), null);
   });
 });
+
+it('returns a finite half-circumference for antipodal coordinates', () => {
+  const distance = haversineDistance(0, 0, 0, 180);
+  assert.ok(Number.isFinite(distance));
+  assert.ok(Math.abs(distance - Math.PI * 6371) < 0.001);
+});

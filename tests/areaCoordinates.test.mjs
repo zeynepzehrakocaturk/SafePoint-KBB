@@ -52,3 +52,8 @@ describe('getApproximateUserLocation', () => {
     assert.match(location.displayName, /Gebze/i);
   });
 });
+
+it('rejects finite coordinates outside latitude and longitude bounds', () => {
+  assert.equal(hasCoordinates({ lat: 95, lng: 29 }), false);
+  assert.equal(hasCoordinates({ lat: 40, lng: 181 }), false);
+});

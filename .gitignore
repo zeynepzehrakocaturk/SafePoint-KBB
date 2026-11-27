@@ -1,0 +1,17 @@
+# Dependencies and generated files
+node_modules/
+coverage/
+test-results/
+playwright-report/
+*.log
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

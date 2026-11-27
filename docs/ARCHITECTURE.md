@@ -1,46 +1,49 @@
-# SafePoint KBB — Mimari Dokümantasyon
+# Architecture
 
-## Veri Katmanları
+SafePoint KBB consists of a static browser interface and an Express server. Leaflet renders the map; browser modules manage location selection, distance calculations, panels, and earthquake data.
 
-```
-┌─────────────────────────────────────────────────────────┐
-│ NVI CSBM (25.363 sokak)                                  │
-│   kocaeli-csbm-hierarchy.json                            │
-├─────────────────────────────────────────────────────────┤
-│ Sokak Koordinat Önbelleği                                │
-│   kocaeli-street-coordinates.json (OSM + Nominatim)      │
-├─────────────────────────────────────────────────────────┤
-│ AFAD Toplanma Alanları (496 kayıt)                       │
-│   acil-toplanma-alanlari.json                            │
-└─────────────────────────────────────────────────────────┘
-```
+## Data flow
 
-## Konum Akışı
+1. The browser loads the address hierarchy from the local API.
+2. The user selects a district, neighborhood, and street.
+3. The server checks the coordinate cache and queries Nominatim when needed.
+4. Browser utilities compute Haversine distances and rank assembly areas.
+5. The map and panels display nearby areas and earthquake information.
 
-1. Kullanıcı ilçe → mahalle → sokak seçer (NVI CSBM listesi)
-2. Frontend `/api/street-location` çağırır
-3. Sunucu önbellekte koordinat arar; yoksa Nominatim ile çözümler
-4. Gerçek lat/lng ile Haversine mesafe hesaplanır
-5. En yakın 3 toplanma alanı + deprem verisi gösterilir
+## Modules
 
-## Koordinat Çözümleme
+| Path | Responsibility |
+| --- | --- |
+| `src/server/app.js` | Application factory, static serving, API mounting, and API 404 responses |
+| `src/server/routes/api.routes.js` | Local data and geocoding endpoints |
+| `src/server/services/csbmHierarchy.js` | Hierarchy access and persisted coordinate cache |
+| `src/server/services/nominatim.js` | Address resolution, upstream request spacing, and in-memory cache |
+| `public/js/app.js` | Frontend orchestration |
+| `public/js/map/` | Map markers and interactions |
+| `public/js/ui/` | Assembly area and earthquake panels |
+| `public/js/utils/` | Geography, DOM, and date helpers |
 
-| Aşama | Yöntem | Kapsam |
-|-------|--------|--------|
-| 1 | OSM Overpass toplu eşleştirme | ~11.800+ sokak |
-| 2 | Nominatim yapılandırılmış arama | Kalan sokaklar (canlı + önbellek) |
-| 3 | Toplanma alanları | İlçe merkezi yaklaşık konum (AFAD koordinatsız) |
+## Bundled data
 
-## Build Scriptleri
+| File | Use |
+| --- | --- |
+| `data/acil-toplanma-alanlari.json` | Assembly area records |
+| `data/kocaeli-csbm-hierarchy.json` | Main address hierarchy |
+| `data/kocaeli-street-coordinates.json` | Cached street coordinates |
+| `data/kocaeli-location-hierarchy.json` | Assembly-derived location reference |
+| `data/kocaeli-osm-street-index.json` | OSM matching input for geocoding scripts |
+
+Datasets are snapshots. Some assembly records lack source geometry; the interface generates approximate positions around district centers. Those positions affect distance rankings and must not be treated as verified emergency navigation.
+
+## Development checks
+
+Unit tests exercise geographic calculations and approximate coordinate handling. Local HTTP tests cover health, invalid requests, API 404 responses, and the homepage. Browser tests cover the existing user flow and depend on external services.
+
+## Dataset maintenance
 
 ```bash
-npm run build:csbm              # NVI verisinden hiyerarşi
-npm run geocode:streets         # OSM + Nominatim koordinat
+npm run build:csbm
 npm run geocode:streets -- --district=İzmit
 ```
 
-## Güvenlik
-
-- XSS: `escapeHtml()` ile dinamik HTML sanitizasyonu
-- HTTP güvenlik başlıkları (`middleware/security.js`)
-- Geocode proxy: giriş doğrulama, rate limit, önbellek
+Generation scripts may contact upstream services and overwrite local dataset files. Normal startup uses the bundled files and does not require regeneration.

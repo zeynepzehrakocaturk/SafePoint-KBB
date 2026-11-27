@@ -25,7 +25,14 @@ export const DISTRICT_CENTERS = {
  * @returns {boolean}
  */
 export function hasCoordinates(area) {
-  return Number.isFinite(area.lat) && Number.isFinite(area.lng);
+  return (
+    Number.isFinite(area.lat) &&
+    Number.isFinite(area.lng) &&
+    area.lat >= -90 &&
+    area.lat <= 90 &&
+    area.lng >= -180 &&
+    area.lng <= 180
+  );
 }
 
 /**

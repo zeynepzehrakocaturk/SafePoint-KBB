@@ -5,8 +5,7 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const { PUBLIC_DIR } = require('./config');
-const { ROOT_DIR } = require('./config');
+const { PUBLIC_DIR, ROOT_DIR } = require('./config');
 const apiRoutes = require('./routes/api.routes');
 const { securityHeaders } = require('./middleware/security');
 
@@ -33,6 +32,9 @@ function createApp() {
 
   // API route'ları /api altında gruplanır
   app.use('/api', apiRoutes);
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
 
   // SPA fallback — bilinmeyen rotalar ana sayfaya yönlendirilir
   app.get('*', (_req, res) => {
